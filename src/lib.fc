@@ -1,0 +1,45 @@
+// fastc-core-regex — minimal Thompson-NFA regex engine for fastC.
+//
+// This is the public source of `mod regex`. v1.0 ships the same
+// surface in the fastC compiler's built-in prelude, so until the
+// `fastc add` flow lands (stage 1.7's vendor-package consumption
+// path) this file is documentation + a stable home for the API.
+//
+// Surface:
+//
+//   use regex::Regex;         // opaque compiled pattern
+//   use regex::Match;         // { start: usize, end: usize }
+//   use regex::RegexError;    // compile-time syntax error
+//
+//   use regex::compile;       // (pattern: Str) -> res(Regex, RegexError)
+//   use regex::match_one;     // (re: ref(Regex), text: Str) -> opt(Match)
+//   use regex::match_all;     // (re: ref(Regex), text: Str) -> Vec[Match]
+//   use regex::replace;       // (re: ref(Regex), text: Str, replacement: Str) -> Str
+//   use regex::release;       // (re: Regex) -> void
+//
+// Supported syntax (anything else is a `RegexError` from compile):
+//
+//   literal chars, `.`, `[a-z]`, `[^a-z]`, `^`, `$`,
+//   `*`, `+`, `?`, `{n,m}`, `(...)`, `|`
+//
+// Semantics: `match_one` returns the leftmost match; `match_all`
+// returns every non-overlapping match left-to-right; `replace`
+// substitutes every match with the replacement verbatim (no
+// `\1`-style group references in v1).
+//
+// Capability policy: pure data transform — no `Cap*` token needed.
+//
+// Why no backreferences: Thompson NFA matching is O(n * m) in the
+// input and the compiled pattern. Backrefs blow that linear-time
+// guarantee up to exponential, which is the well-known ReDoS
+// class of bug. Code that needs them can call PCRE through FFI.
+//
+// `release` is explicit cleanup. A `Drop` impl lands in a later
+// v1.x slice; v1.0 ships the explicit-release floor.
+
+// The Thompson-NFA implementation lands in this file post-cutover,
+// when stage 1.7's vendor-consumption flow goes live and the
+// compiler stops shipping `mod regex` inline in the prelude
+// (crates/fastc/src/prelude.rs). The public API above is final
+// — only the *where the bytes live* changes when this repo
+// becomes installable.
