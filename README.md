@@ -1,15 +1,14 @@
 # fastc-core-regex
 
+> **Not implemented yet.** Planned for a 1.x release; track [fastc-lang/fastC#65](https://github.com/fastc-lang/fastC/issues/65). There is no `regex` module in the fastC compiler or its prelude, and this repository contains no code (`src/lib.fc` is comments only, and so is the `v0.1.0` release). The API below is a design plan, not a shipped surface.
+>
+> *Correction (2026-12-19): earlier versions of this README said the implementation shipped in the fastC v1.0 prelude. It did not.*
+
 Minimal regex engine for fastC — Thompson NFA, no backreferences.
 
-Part of the fastc-core launch set. **The implementation ships
-alongside the fastC v1.0 compiler** — every fastC v1.0 program
-already gets `use regex::*` for free. This repository is the
-public home for the module's API and will become installable via
-`fastc add github.com/Skelf-Research/fastc-core-regex` once stage
-1.7's vendor-consumption flow completes the loop.
+## Planned API
 
-## Surface
+Design intent only. None of these functions exist yet, and the signatures may change before they ship.
 
 ```fc
 use regex::Regex;          // opaque compiled pattern
@@ -29,9 +28,9 @@ substitutes every match with the replacement string.
 
 `release` is explicit cleanup. A `Drop` impl lands in a later
 v1.x slice once the language-level destructor story settles —
-the surface above is the v1.0 floor.
+the surface above is the planned floor.
 
-## Supported syntax
+## Planned syntax
 
 | Construct | Meaning |
 | --- | --- |
@@ -48,9 +47,11 @@ the surface above is the v1.0 floor.
 | `(...)` | Grouping |
 | `\|` | Alternation |
 
-Anything outside this table is a syntax error from `compile`.
+Anything outside this table will be a syntax error from `compile`.
 
-## Example
+## Planned usage
+
+Illustrative only: this does not compile today.
 
 ```fc
 use regex::compile;
@@ -81,9 +82,9 @@ fn main() -> i32 {
 }
 ```
 
-## Capability policy
+## Capability policy (planned)
 
-None required. `regex` is a pure data transform — it reads the
+None planned. `regex` will be a pure data transform — it reads the
 pattern and the input, allocates internal state for the NFA, and
 returns matches. No syscalls, no ambient I/O, no `Cap*` token.
 
@@ -97,17 +98,14 @@ general case and exponential in practice for adversarial inputs,
 which is the same class of bug behind the well-known ReDoS
 incidents in production regex libraries.
 
-fastc-core-regex picks the linear-time floor and holds it. Code
+fastc-core-regex is designed around the linear-time floor. Code
 that genuinely needs backreferences — usually one-off scraping
 or migration scripts — can call PCRE through FFI and pay the
 performance variance explicitly.
 
 ## Status
 
-`v0.1.0 — preview.` API is final; the package becomes a true
-installable via `fastc add` once the consumption flow ships.
-Until then, the same API is available in every fastC v1.0
-program via the built-in prelude.
+**Not implemented.** The `v0.1.0` tag and release contain no code. Planned for a 1.x release; track [fastc-lang/fastC#65](https://github.com/fastc-lang/fastC/issues/65).
 
 ## License
 

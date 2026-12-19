@@ -1,9 +1,8 @@
 // fastc-core-regex — minimal Thompson-NFA regex engine for fastC.
 //
-// This is the public source of `mod regex`. v1.0 ships the same
-// surface in the fastC compiler's built-in prelude, so until the
-// `fastc add` flow lands (stage 1.7's vendor-package consumption
-// path) this file is documentation + a stable home for the API.
+// STATUS: NOT IMPLEMENTED. There is no `mod regex` anywhere in fastC yet,
+// in this file or in the compiler prelude. The surface below is a design plan.
+// Planned for a 1.x release; track fastc-lang/fastC#65.
 //
 // Surface:
 //
@@ -35,11 +34,7 @@
 // class of bug. Code that needs them can call PCRE through FFI.
 //
 // `release` is explicit cleanup. A `Drop` impl lands in a later
-// v1.x slice; v1.0 ships the explicit-release floor.
+// v1.x slice; the planned floor is explicit release.
 
-// The Thompson-NFA implementation lands in this file post-cutover,
-// when stage 1.7's vendor-consumption flow goes live and the
-// compiler stops shipping `mod regex` inline in the prelude
-// (crates/fastc/src/prelude.rs). The public API above is final
-// — only the *where the bytes live* changes when this repo
-// becomes installable.
+// Nothing is implemented yet: not here, and not in the compiler prelude.
+// The surface above is the plan and may change before it ships.
