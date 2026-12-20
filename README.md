@@ -1,92 +1,88 @@
 # fastc-core-regex
 
-> **Not implemented yet.** Planned for a 1.x release; track [fastc-lang/fastC#65](https://github.com/fastc-lang/fastC/issues/65). There is no `regex` module in the fastC compiler or its prelude, and this repository contains no code (`src/lib.fc` is comments only, and so is the `v0.1.0` release). The API below is a design plan, not a shipped surface.
+> **This repository contains no code. The module lives in the fastC compiler's built-in prelude, as `mod regex`, since 1.2 (unreleased).** It is on fastC `main` ([fastc-lang/fastC#138](https://github.com/fastc-lang/fastC/pull/138)) and ships with the 1.2 release; the 1.1 binary does not have it. `src/lib.fc` here is still comments only, and so is the `v0.1.0` release. The code will move here once the `fastc add` vendor flow lands; track [fastc-lang/fastC#65](https://github.com/fastc-lang/fastC/issues/65).
 >
 > *Correction (2026-12-19): earlier versions of this README said the implementation shipped in the fastC v1.0 prelude. It did not.*
 
-Minimal regex engine for fastC — Thompson NFA, no backreferences.
+A minimal regex engine for fastC: Thompson NFA run as a Pike VM, linear
+time, no backreferences.
 
-## Planned API
+## API (fastC prelude, since 1.2)
 
-Design intent only. None of these functions exist yet, and the signatures may change before they ship.
+No dependency is needed. The types are module types, so name them with
+`use regex::Regex;` and so on.
 
 ```fc
-use regex::Regex;          // opaque compiled pattern
-use regex::Match;          // struct Match { start: usize, end: usize }
-use regex::RegexError;     // compile-time syntax error
+use regex::Regex;          // a compiled pattern
+use regex::Match;          // struct Match { start: usize, end: usize }, end exclusive
+use regex::RegexError;     // struct RegexError { code: i32, pos: usize }
 
-use regex::compile;        // (pattern: Str) -> res(Regex, RegexError)
-use regex::match_one;      // (re: ref(Regex), text: Str) -> opt(Match)
-use regex::match_all;      // (re: ref(Regex), text: Str) -> Vec[Match]
-use regex::replace;        // (re: ref(Regex), text: Str, replacement: Str) -> Str
-use regex::release;        // (re: Regex) -> void
+use regex::compile;        // (pattern: ref(Str)) -> opt(Regex)
+use regex::check;          // (pattern: ref(Str)) -> RegexError; code 0 when valid
+use regex::error_message;  // (e: RegexError) -> raw(u8)
+use regex::is_match;       // (re: ref(Regex), text: ref(Str)) -> bool
+use regex::find;           // (re: ref(Regex), text: ref(Str)) -> opt(Match), leftmost
+use regex::find_at;        // (re: ref(Regex), text: ref(Str), start: usize) -> opt(Match)
+use regex::find_all;       // (re: ref(Regex), text: ref(Str)) -> Vec[Match]
+use regex::release;        // (re: mref(Regex)) -> void
 ```
 
-`match_one` returns the leftmost match or `None`. `match_all`
-returns every non-overlapping match left-to-right. `replace`
-substitutes every match with the replacement string.
+Differences from this README's earlier plan: `compile` returns
+`opt(Regex)` with a separate `check` for the error (fastC v1 cannot
+inspect a `res` value yet); `match_one` / `match_all` are `find` /
+`find_all`; there is no `replace` and no `{n,m}` bounded repetition.
 
-`release` is explicit cleanup. A `Drop` impl lands in a later
-v1.x slice once the language-level destructor story settles —
-the surface above is the planned floor.
-
-## Planned syntax
-
-| Construct | Meaning |
-| --- | --- |
-| `a`, `b`, ... | Literal characters |
-| `.` | Any character except newline |
-| `[a-z]` | Character class |
-| `[^a-z]` | Negated character class |
-| `^` | Start anchor |
-| `$` | End anchor |
-| `*` | Zero or more (greedy) |
-| `+` | One or more (greedy) |
-| `?` | Zero or one (greedy) |
-| `{n,m}` | Bounded repetition |
-| `(...)` | Grouping |
-| `\|` | Alternation |
-
-Anything outside this table will be a syntax error from `compile`.
-
-## Planned usage
-
-Illustrative only: this does not compile today.
+## Usage
 
 ```fc
-use regex::compile;
-use regex::match_one;
-use regex::match_all;
-use regex::release;
-use io::println;
-use io::print_int;
-use io::put_char;
+use regex::Regex;
+use regex::Match;
 
 fn main() -> i32 {
-    let re: Regex = compile(cstr("[a-z]+"))?;
-    let text: Str = cstr("the quick brown fox");
-
-    // Leftmost match.
-    let first: opt(Match) = match_one(ref(re), text);
-    if (is_some(first)) {
-        println(cstr("found a word"));
+    let pat: Str = str::from_cstr(cstr("[a-z]+"));
+    let text: Str = str::from_cstr(cstr("the quick brown fox"));
+    if let re = unwrap_checked(regex::compile(addr(pat))) {
+        let hits: Vec[Match] = regex::find_all(addr(re), addr(text));
+        io::print_int(cast(i32, hits.len));     // 4
+        io::put_char(10);
+        vec::release(addrm(hits));
+        regex::release(addrm(re));
     }
-
-    // Count every non-overlapping match.
-    let hits: Vec[Match] = match_all(ref(re), text);
-    print_int(len(hits));
-    put_char(10);
-
-    release(re);
     return 0;
 }
 ```
 
-## Capability policy (planned)
+## Syntax
 
-None planned. `regex` will be a pure data transform — it reads the
-pattern and the input, allocates internal state for the NFA, and
-returns matches. No syscalls, no ambient I/O, no `Cap*` token.
+Byte-oriented: one byte is one character.
+
+| Construct | Meaning |
+| --- | --- |
+| `a`, `b`, ... | Literal bytes |
+| `.` | Any byte except newline |
+| `[a-z]`, `[abc]` | Character class; `]` first and `-` first or last are literal |
+| `[^a-z]` | Negated class (matches newline) |
+| `^` | Start of the text |
+| `$` | End of the text (not before a final newline) |
+| `*`, `+`, `?` | Zero or more, one or more, zero or one (greedy) |
+| `(...)` | Grouping (no captures reported) |
+| `\|` | Alternation (left preferred) |
+| `\n` `\t` `\r` `\f` `\v`, `\` + punctuation | Escapes |
+
+Anything else is an error from `compile` / `check`: `\d`-style classes,
+backreferences, `{` and `}`, lazy or possessive quantifiers, a
+quantifier with nothing to repeat, unbalanced parentheses, an
+unterminated or reversed class, and groups nested more than 256 deep.
+Match spans follow Python's `re.search` and `re.finditer`; fastC's test
+suite checks 2 194 cases against Python. The one known difference is
+the end of a match when a repeated group can match the empty string,
+e.g. `(a*|b)*` on `"ab"`.
+
+## Capability policy
+
+None. `regex` is a pure data transform: it reads the pattern and the
+input, allocates the NFA program and per-search state, and returns
+matches. No syscalls, no `Cap*` token.
 
 ## Why no backreferences
 
@@ -98,14 +94,19 @@ general case and exponential in practice for adversarial inputs,
 which is the same class of bug behind the well-known ReDoS
 incidents in production regex libraries.
 
-fastc-core-regex is designed around the linear-time floor. Code
+The engine keeps the linear-time floor: `is_match` and `find` take
+O(n * m) time, so `(a*)*b` against ten million `a`s takes about half a
+second, where a backtracking engine needs seconds for two dozen. Code
 that genuinely needs backreferences — usually one-off scraping
 or migration scripts — can call PCRE through FFI and pay the
 performance variance explicitly.
 
 ## Status
 
-**Not implemented.** The `v0.1.0` tag and release contain no code. Planned for a 1.x release; track [fastc-lang/fastC#65](https://github.com/fastc-lang/fastC/issues/65).
+**Available in the fastC prelude since 1.2 (unreleased); this
+repository has no code.** Documentation:
+[fastc-core.md](https://github.com/fastc-lang/fastC/blob/main/documentation/docs/language/fastc-core.md#regex).
+The `v0.1.0` tag and release contain no code.
 
 ## License
 
