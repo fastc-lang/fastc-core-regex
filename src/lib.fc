@@ -1,42 +1,26 @@
-// fastc-core-regex — minimal Thompson-NFA regex engine for fastC.
+// fastc-core-regex: Linear-time regular expressions (Thompson NFA / Pike VM).
 //
-// STATUS: NO CODE IN THIS FILE. The implementation lives in the fastC
-// compiler prelude as `mod regex` since 1.2 (unreleased; fastC#138), with a
-// different surface from the plan below (`compile` returns `opt(Regex)`,
-// `find` / `find_all`, no `replace` or `{n,m}`). See README.md. Track
-// fastc-lang/fastC#65.
+// STATUS: a facade over the compiler prelude. The implementation is
+// `mod regex` in the fastC compiler's built-in prelude, which every fastC
+// program can already use as `use regex::...;` with no dependency.
+// This package exposes that surface under its own module name so it
+// can be added with `fastc add`, pinned by commit and sha256, and
+// checked in CI against each fastC release. Moving the implementation
+// into this repository is tracked in fastc-lang/fastC#65.
 //
-// Surface:
+//   fastc add https://github.com/fastc-lang/fastc-core-regex --name fastc_core_regex
 //
-//   use regex::Regex;         // opaque compiled pattern
-//   use regex::Match;         // { start: usize, end: usize }
-//   use regex::RegexError;    // compile-time syntax error
-//
-//   use regex::compile;       // (pattern: Str) -> res(Regex, RegexError)
-//   use regex::match_one;     // (re: ref(Regex), text: Str) -> opt(Match)
-//   use regex::match_all;     // (re: ref(Regex), text: Str) -> Vec[Match]
-//   use regex::replace;       // (re: ref(Regex), text: Str, replacement: Str) -> Str
-//   use regex::release;       // (re: Regex) -> void
-//
-// Supported syntax (anything else is a `RegexError` from compile):
-//
-//   literal chars, `.`, `[a-z]`, `[^a-z]`, `^`, `$`,
-//   `*`, `+`, `?`, `{n,m}`, `(...)`, `|`
-//
-// Semantics: `match_one` returns the leftmost match; `match_all`
-// returns every non-overlapping match left-to-right; `replace`
-// substitutes every match with the replacement verbatim (no
-// `\1`-style group references in v1).
-//
-// Capability policy: pure data transform — no `Cap*` token needed.
-//
-// Why no backreferences: Thompson NFA matching is O(n * m) in the
-// input and the compiled pattern. Backrefs blow that linear-time
-// guarantee up to exponential, which is the well-known ReDoS
-// class of bug. Code that needs them can call PCRE through FFI.
-//
-// `release` is explicit cleanup. A `Drop` impl lands in a later
-// v1.x slice; the planned floor is explicit release.
+//   mod fastc_core_regex;
+//   use fastc_core_regex::<name>;
 
-// Nothing is implemented yet: not here, and not in the compiler prelude.
-// The surface above is the plan and may change before it ships.
+pub use regex::Regex;
+pub use regex::Match;
+pub use regex::RegexError;
+pub use regex::error_message;
+pub use regex::compile;
+pub use regex::check;
+pub use regex::release;
+pub use regex::is_match;
+pub use regex::find;
+pub use regex::find_at;
+pub use regex::find_all;
