@@ -1,0 +1,31 @@
+// fastc-core-regex smoke test. Finds the first number in a line and exits 0.
+
+mod fastc_core_regex;
+
+use fastc_core_regex::Regex;
+use fastc_core_regex::Match;
+use fastc_core_regex::RegexError;
+use fastc_core_regex::compile;
+use fastc_core_regex::find;
+use fastc_core_regex::find_all;
+use fastc_core_regex::is_match;
+use fastc_core_regex::check;
+use fastc_core_regex::release;
+
+fn main() -> i32 {
+    let p: Str = str::from_cstr(cstr("[0-9]+"));
+    let text: Str = str::from_cstr(cstr("order 66, aisle 7"));
+    let bad: Str = str::from_cstr(cstr("a(b"));
+    if let re = unwrap_checked(compile(addr(p))) {
+        let r: Regex = re;
+        let all: Vec[Match] = find_all(addr(r), addr(text));
+        let first: Match = unwrap_or(find(addr(r), addr(text)), Match { start: cast(usize, 0), end: cast(usize, 0) });
+        let good: bool = (is_match(addr(r), addr(text)) && ((vec::len(addr(all)) == cast(usize, 2)) && ((first.start == cast(usize, 6)) && (first.end == cast(usize, 8)))));
+        release(addrm(r));
+        let bad_err: RegexError = check(addr(bad));
+        if (good && (bad_err.code != 0)) {
+            return 0;
+        }
+    }
+    return 1;
+}
