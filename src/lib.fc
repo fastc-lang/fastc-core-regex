@@ -1,8 +1,10 @@
 // fastc-core-regex — minimal Thompson-NFA regex engine for fastC.
 //
-// STATUS: NOT IMPLEMENTED. There is no `mod regex` anywhere in fastC yet,
-// in this file or in the compiler prelude. The surface below is a design plan.
-// Planned for a 1.x release; track fastc-lang/fastC#65.
+// STATUS: NO CODE IN THIS FILE. The implementation lives in the fastC
+// compiler prelude as `mod regex` since 1.2 (unreleased; fastC#138), with a
+// different surface from the plan below (`compile` returns `opt(Regex)`,
+// `find` / `find_all`, no `replace` or `{n,m}`). See README.md. Track
+// fastc-lang/fastC#65.
 //
 // Surface:
 //
